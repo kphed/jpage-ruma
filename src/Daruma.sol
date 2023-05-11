@@ -68,54 +68,38 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
 
     /**
      * @notice Mint one Daruma NFT
-     * @return id  uint256  Minted token ID
      */
-    function mint() external payable returns (uint256 id) {
+    function mint() external payable {
         // Revert if the value sent is less than the mint price
         if (msg.value != MINT_PRICE) revert InsufficientFunds();
 
-        id = _currentIndex;
-
-        // Mint the Daruma NFT
-        _mint(address(this), id);
-
-        // Increment the index
-        unchecked {
-            ++_currentIndex;
-        }
-
-        // Deposit the Daruma NFT into the Page contract on behalf of the minter
-        page.deposit(id, msg.sender);
+        // Mint the Daruma NFT and deposit into Page on behalf of the minter
+        page.deposit(_mint(address(this)), msg.sender);
     }
 
     /**
      * @notice Mint multiple Daruma NFTs
-     * @param  quantity  uint256    Number of Daruma NFTs to mint
-     * @return ids       uint256[]  Minted token IDs
+     * @param  quantity  uint256  Number of Daruma NFTs to mint
      */
-    function batchMint(
-        uint256 quantity
-    ) external payable returns (uint256[] memory ids) {
+    function batchMint(uint256 quantity) external payable {
         if (quantity == 0) revert Zero();
 
         // Revert if the value sent is less than the mint price for the quantity
         if (msg.value != MINT_PRICE * quantity) revert InsufficientFunds();
 
-        ids = new uint256[](quantity);
+        uint256[] memory ids = new uint256[](quantity);
 
-        // Set the `ids` array elements to the minted NFT IDs
-        // Bound by the caller-specified quantity parameter and should not overflow
+        // Set the `ids` array elements to the minted NFT IDs which will be used later
+        // Bound by the `quantity` parameter and should not overflow unless the
+        // caller spends an unrealistic amount of ETH to carry out the attack.
         // If `i` somehow overflows, `batchDeposit` will revert since it checks
         // whether the owner of the id is msg.sender (i.e. this address)
-        unchecked {
-            for (uint256 i = _currentIndex; i < quantity; ++i) {
-                ids[i] = i;
+        for (uint256 i; i < quantity; ) {
+            // Mint the Daruma NFT
+            ids[i] = _mint(address(this));
 
-                // Mint the Daruma NFT
-                _mint(address(this), i);
-
-                // Increment the index
-                ++_currentIndex;
+            unchecked {
+                ++i;
             }
         }
 

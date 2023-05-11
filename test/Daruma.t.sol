@@ -12,7 +12,7 @@ interface IPage {
 
 contract DarumaTest is Test {
     IBook private constant BOOK =
-        IBook(0x5E5713a0d915701F464DEbb66015adD62B2e6AE9);
+        IBook(0x97fd63D049089cd70D9D139ccf9338c81372DE68);
 
     Daruma private immutable daruma;
     uint256 private immutable mintPrice;
@@ -89,7 +89,9 @@ contract DarumaTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testTokenURI() external {
-        uint256 id = daruma.mint{value: mintPrice}();
+        uint256 id = daruma.totalSupply();
+
+        daruma.mint{value: mintPrice}();
 
         string memory tokenURI = string(
             abi.encodePacked(daruma.BASE_URI(), _toString(id))
@@ -185,7 +187,9 @@ contract DarumaTest is Test {
 
         emit Transfer(address(daruma), page, id);
 
-        uint256 _id = daruma.mint{value: mintPrice}();
+        uint256 _id = daruma.totalSupply();
+
+        daruma.mint{value: mintPrice}();
 
         assertEq(id, _id);
         assertEq(page, daruma.ownerOf(id));
@@ -223,15 +227,12 @@ contract DarumaTest is Test {
 
         emit Transfer(address(daruma), page, startingId);
 
-        uint256[] memory ids = daruma.batchMint{value: msgValue}(quantity);
-        uint256 id;
+        daruma.batchMint{value: msgValue}(quantity);
 
-        for (uint256 i; i < quantity; ) {
-            id = ids[i];
-
-            assertEq(page, daruma.ownerOf(id));
-            assertEq(address(this), IPage(page).ownerOf(id));
-            assertEq(1, IPage(page).balanceOf(address(this), id));
+        for (uint256 i = startingId; i < startingId + quantity; ) {
+            assertEq(page, daruma.ownerOf(i));
+            assertEq(address(this), IPage(page).ownerOf(i));
+            assertEq(1, IPage(page).balanceOf(address(this), i));
 
             unchecked {
                 ++i;
@@ -251,15 +252,12 @@ contract DarumaTest is Test {
 
         emit Transfer(address(daruma), page, startingId);
 
-        uint256[] memory ids = daruma.batchMint{value: msgValue}(quantity);
-        uint256 id;
+        daruma.batchMint{value: msgValue}(quantity);
 
-        for (uint256 i; i < ids.length; ) {
-            id = ids[i];
-
-            assertEq(page, daruma.ownerOf(id));
-            assertEq(address(this), IPage(page).ownerOf(id));
-            assertEq(1, IPage(page).balanceOf(address(this), id));
+        for (uint256 i = startingId; i < startingId + quantity; ) {
+            assertEq(page, daruma.ownerOf(i));
+            assertEq(address(this), IPage(page).ownerOf(i));
+            assertEq(1, IPage(page).balanceOf(address(this), i));
 
             unchecked {
                 ++i;

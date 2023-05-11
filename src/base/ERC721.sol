@@ -34,7 +34,7 @@ abstract contract ERC721 {
 
     string public symbol;
 
-    uint256 internal _currentIndex;
+    uint256 private _currentIndex;
 
     // Browser-accessible alternative: https://meta.j.page/daruma/
     string public constant BASE_URI = "https://meta.j.page/daruma/";
@@ -193,54 +193,19 @@ abstract contract ERC721 {
     /**
      * @dev Modified to remove `_balanceOf` mutations
      */
-    function _mint(address to, uint256 id) internal {
-        require(to != address(0), "INVALID_RECIPIENT");
+    function _mint(address to) internal returns (uint256 id) {
+        // Set `id` to `_currentIndex` which is the next ID to be minted
+        id = _currentIndex;
 
-        require(_ownerOf[id] == address(0), "ALREADY_MINTED");
-
+        // Set the owner of `id` to `to`
         _ownerOf[id] = to;
 
+        // Increment the index
+        unchecked {
+            ++_currentIndex;
+        }
+
         emit Transfer(address(0), to, id);
-    }
-
-    /*//////////////////////////////////////////////////////////////
-                        INTERNAL SAFE MINT LOGIC
-    //////////////////////////////////////////////////////////////*/
-
-    function _safeMint(address to, uint256 id) internal virtual {
-        _mint(to, id);
-
-        require(
-            to.code.length == 0 ||
-                ERC721TokenReceiver(to).onERC721Received(
-                    msg.sender,
-                    address(0),
-                    id,
-                    ""
-                ) ==
-                ERC721TokenReceiver.onERC721Received.selector,
-            "UNSAFE_RECIPIENT"
-        );
-    }
-
-    function _safeMint(
-        address to,
-        uint256 id,
-        bytes memory data
-    ) internal virtual {
-        _mint(to, id);
-
-        require(
-            to.code.length == 0 ||
-                ERC721TokenReceiver(to).onERC721Received(
-                    msg.sender,
-                    address(0),
-                    id,
-                    data
-                ) ==
-                ERC721TokenReceiver.onERC721Received.selector,
-            "UNSAFE_RECIPIENT"
-        );
     }
 
     function _toString(
