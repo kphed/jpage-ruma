@@ -190,6 +190,7 @@ contract DarumaTest is Test {
         assertEq(id, _id);
         assertEq(page, daruma.ownerOf(id));
         assertEq(address(this), IPage(page).ownerOf(id));
+        assertEq(1, daruma.balanceOf(page));
         assertEq(1, IPage(page).balanceOf(address(this), id));
     }
 
@@ -236,6 +237,8 @@ contract DarumaTest is Test {
                 ++i;
             }
         }
+
+        assertEq(quantity, daruma.balanceOf(page));
     }
 
     function testBatchMintFuzz(uint8 quantity) external {
@@ -262,5 +265,7 @@ contract DarumaTest is Test {
                 ++i;
             }
         }
+
+        assertEq(quantity, daruma.balanceOf(page));
     }
 }
