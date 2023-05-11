@@ -2,6 +2,7 @@
 pragma solidity 0.8.19;
 
 import {ERC721A as ERC721} from "ERC721A/ERC721A.sol";
+import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
 
 interface IBook {
     function createPage(ERC721) external returns (address);
@@ -14,13 +15,27 @@ interface IPage {
 }
 
 contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
-    uint256 public constant MINT_PRICE = 0.01 ether;
-    uint256 public constant ONE = 1;
+    using SafeTransferLib for address payable;
 
+    // Browser-accessible alternative: https://meta.j.page/daruma/
+    string public constant BASE_URI = "";
+
+    // Fixed value for `quantity` when minting a single Daruma NFT
+    uint256 public constant SINGLE_QUANTITY = 1;
+
+    // Mint price for each Daruma NFT
+    uint256 public constant MINT_PRICE = 0.069 ether;
+
+    // Creator of the Daruma NFTs and recipient of mint proceeds
     address payable public immutable creator;
+
+    // Page contract for depositing Daruma NFTs for ultra-low gas derivatives
     IPage public immutable page;
 
+    event Withdraw();
+
     error Zero();
+    error Unauthorized();
     error InsufficientFunds();
 
     constructor(address payable _creator, IBook book) {
@@ -29,6 +44,21 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
 
         creator = _creator;
         page = IPage(book.createPage(this));
+    }
+
+    function _baseURI() internal pure override returns (string memory) {
+        return BASE_URI;
+    }
+
+    /**
+     * @notice Withdraw mint proceeds to designated recipient
+     */
+    function withdraw() external {
+        if (msg.sender != creator) revert Unauthorized();
+
+        creator.safeTransferETH(address(this).balance);
+
+        emit Withdraw();
     }
 
     /**
@@ -42,7 +72,7 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
         id = _nextTokenId();
 
         // Mint the Daruma NFT
-        _mint(address(this), ONE);
+        _mint(address(this), SINGLE_QUANTITY);
 
         // Deposit the Daruma NFT into the Page contract on behalf of the minter
         page.deposit(id, msg.sender);
@@ -62,6 +92,9 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
         ids = new uint256[](quantity);
 
         // Set the `ids` array elements to the minted NFT IDs
+        // Bound by the caller-specified quantity parameter and should not overflow
+        // If `i` somehow overflows, `batchDeposit` will revert since it checks
+        // whether the owner of the id is msg.sender (i.e. this address)
         unchecked {
             for (uint256 i = _nextTokenId(); i < quantity; ++i) {
                 ids[i] = i;
