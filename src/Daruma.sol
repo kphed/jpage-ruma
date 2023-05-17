@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.19;
+pragma solidity 0.8.20;
 
 import {ERC721} from "src/base/ERC721.sol";
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
@@ -26,7 +26,7 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
     // Creator of the Daruma NFTs and recipient of mint proceeds
     address payable public immutable creator;
 
-    // Page contract for depositing Daruma NFTs for ultra-low gas derivatives
+    // Page contract which provides derivatives
     IPage public immutable page;
 
     event Withdraw();

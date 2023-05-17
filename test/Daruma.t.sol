@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity 0.8.19;
+pragma solidity 0.8.20;
 
 import "forge-std/Test.sol";
 import {Daruma, IBook} from "src/Daruma.sol";
@@ -12,7 +12,7 @@ interface IPage {
 
 contract DarumaTest is Test {
     IBook private constant BOOK =
-        IBook(0x97fd63D049089cd70D9D139ccf9338c81372DE68);
+        IBook(0xAe2563b4315469bF6bdD41A6ea26157dE57Ed94e);
 
     Daruma private immutable daruma;
     uint256 private immutable mintPrice;
