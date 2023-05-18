@@ -1,7 +1,7 @@
 const fs = require('fs');
 const images = require('images');
 
-const MAX_VARIATIONS = 20_000;
+const MAX_VARIATIONS = 10_000;
 const BASE_PATH = './fragments';
 const SHADOW_PATH = `${BASE_PATH}/Shadow.png`;
 const BACKGROUND_PATH = `${BASE_PATH}/backgrounds`;
@@ -10,13 +10,15 @@ const GLASSES_PATH = `${BASE_PATH}/glasses`;
 const SHELLS_PATH = `${BASE_PATH}/shells`;
 const HATS_PATH = `${BASE_PATH}/hats`;
 
+const readFilter = (path) => fs.readdirSync(path).filter((file) => file !== '.DS_Store');
+
 const generateImages = () => {
   let variations = 0;
-  const backgrounds = fs.readdirSync(BACKGROUND_PATH).filter((file) => file !== '.DS_Store');
-  const faces = fs.readdirSync(FACES_PATH).filter((file) => file !== '.DS_Store');
-  const glasses = fs.readdirSync(GLASSES_PATH).filter((file) => file !== '.DS_Store');
-  const hats = fs.readdirSync(HATS_PATH).filter((file) => file !== '.DS_Store');
-  const shells = fs.readdirSync(SHELLS_PATH).filter((file) => file !== '.DS_Store');
+  const backgrounds = readFilter(BACKGROUND_PATH);
+  const faces = readFilter(FACES_PATH);
+  const glasses = readFilter(GLASSES_PATH);
+  const hats = readFilter(HATS_PATH);
+  const shells = readFilter(SHELLS_PATH);
 
   backgrounds.forEach((background) => {
     faces.forEach((face) => {
