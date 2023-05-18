@@ -4,9 +4,17 @@ pragma solidity 0.8.20;
 /// @notice Modern, minimalist, and gas efficient ERC-721 implementation.
 /// @author Solmate (https://github.com/transmissions11/solmate/blob/main/src/tokens/ERC721.sol)
 abstract contract ERC721 {
-    /*//////////////////////////////////////////////////////////////
-                                 EVENTS
-    //////////////////////////////////////////////////////////////*/
+    string public name;
+
+    string public symbol;
+
+    uint256 public currentIndex;
+
+    mapping(uint256 => address) internal _ownerOf;
+
+    mapping(uint256 => address) public getApproved;
+
+    mapping(address => mapping(address => bool)) public isApprovedForAll;
 
     event Transfer(
         address indexed from,
@@ -26,57 +34,21 @@ abstract contract ERC721 {
         bool approved
     );
 
-    /*//////////////////////////////////////////////////////////////
-                         METADATA STORAGE/LOGIC
-    //////////////////////////////////////////////////////////////*/
-
-    string public name;
-
-    string public symbol;
-
-    uint256 private _currentIndex;
-
-    // Browser-accessible alternative: https://meta.j.page/daruma/
-    string public constant BASE_URI = "https://meta.j.page/daruma/";
-
-    /*//////////////////////////////////////////////////////////////
-                      ERC721 BALANCE/OWNER STORAGE
-    //////////////////////////////////////////////////////////////*/
-
-    mapping(uint256 => address) internal _ownerOf;
-
-    function tokenURI(uint256 id) public pure returns (string memory) {
-        return string(abi.encodePacked(BASE_URI, _toString(id)));
-    }
-
-    function totalSupply() external view returns (uint256) {
-        return _currentIndex;
-    }
+    function tokenURI(uint256 id) public view virtual returns (string memory);
 
     function ownerOf(uint256 id) public view virtual returns (address owner) {
         require((owner = _ownerOf[id]) != address(0), "NOT_MINTED");
     }
 
-    /**
-     * @dev  Modified to a counter-based approach to reduce `transferFrom` and `_mint` gas costs
-     */
     function balanceOf(address owner) public view returns (uint256 quantity) {
         require(owner != address(0), "ZERO_ADDRESS");
 
         unchecked {
-            for (uint256 i; i < _currentIndex; ++i) {
+            for (uint256 i; i < currentIndex; ++i) {
                 if (_ownerOf[i] == owner) ++quantity;
             }
         }
     }
-
-    /*//////////////////////////////////////////////////////////////
-                         ERC721 APPROVAL STORAGE
-    //////////////////////////////////////////////////////////////*/
-
-    mapping(uint256 => address) public getApproved;
-
-    mapping(address => mapping(address => bool)) public isApprovedForAll;
 
     /*//////////////////////////////////////////////////////////////
                                CONSTRUCTOR
@@ -187,66 +159,25 @@ abstract contract ERC721 {
     }
 
     /*//////////////////////////////////////////////////////////////
-                        INTERNAL MINT LOGIC
+                        INTERNAL MINT/BURN LOGIC
     //////////////////////////////////////////////////////////////*/
 
     /**
      * @dev Modified to remove `_balanceOf` mutations
      */
     function _mint(address to) internal returns (uint256 id) {
-        // Set `id` to `_currentIndex` which is the next ID to be minted
-        id = _currentIndex;
+        // Set `id` to `currentIndex` which is the next ID to be minted
+        id = currentIndex;
 
-        // Set the owner of `id` to `to`
+        // Set the owner of `id` to `to` - will never use a duplicate ID
         _ownerOf[id] = to;
 
         // Increment the index
         unchecked {
-            ++_currentIndex;
+            ++currentIndex;
         }
 
         emit Transfer(address(0), to, id);
-    }
-
-    function _toString(
-        uint256 value
-    ) internal pure returns (string memory str) {
-        assembly {
-            // The maximum value of a uint256 contains 78 digits (1 byte per digit), but
-            // we allocate 0xa0 bytes to keep the free memory pointer 32-byte word aligned.
-            // We will need 1 word for the trailing zeros padding, 1 word for the length,
-            // and 3 words for a maximum of 78 digits. Total: 5 * 0x20 = 0xa0.
-            let m := add(mload(0x40), 0xa0)
-            // Update the free memory pointer to allocate.
-            mstore(0x40, m)
-            // Assign the `str` to the end.
-            str := sub(m, 0x20)
-            // Zeroize the slot after the string.
-            mstore(str, 0)
-
-            // Cache the end of the memory to calculate the length later.
-            let end := str
-
-            // We write the string from rightmost digit to leftmost digit.
-            // The following is essentially a do-while loop that also handles the zero case.
-            // prettier-ignore
-            for { let temp := value } 1 {} {
-                str := sub(str, 1)
-                // Write the character to the pointer.
-                // The ASCII index of the '0' character is 48.
-                mstore8(str, add(48, mod(temp, 10)))
-                // Keep dividing `temp` until zero.
-                temp := div(temp, 10)
-                // prettier-ignore
-                if iszero(temp) { break }
-            }
-
-            let length := sub(end, str)
-            // Move the pointer 32 bytes leftwards to make room for the length.
-            str := sub(str, 0x20)
-            // Store the length.
-            mstore(str, length)
-        }
     }
 }
 

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.20;
 
-import {ERC721} from "src/base/ERC721.sol";
+import {LibString} from "solmate/utils/LibString.sol";
 import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
+import {ERC721} from "src/base/ERC721.sol";
 
 interface IBook {
     function createPage(ERC721) external returns (address);
@@ -22,6 +23,9 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
 
     // Mint price for each Daruma NFT
     uint256 public constant MINT_PRICE = 0.069 ether;
+
+    // Browser-accessible alternative: https://meta.j.page/daruma/
+    string public constant BASE_URI = "https://meta.j.page/daruma/";
 
     // Creator of the Daruma NFTs and recipient of mint proceeds
     address payable public immutable creator;
@@ -47,6 +51,10 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
         if (msg.sender != creator) revert Unauthorized();
 
         _;
+    }
+
+    function tokenURI(uint256 id) public pure override returns (string memory) {
+        return string(abi.encodePacked(BASE_URI, LibString.toString(id)));
     }
 
     /**

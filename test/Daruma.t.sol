@@ -89,7 +89,7 @@ contract DarumaTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testTokenURI() external {
-        uint256 id = daruma.totalSupply();
+        uint256 id = daruma.currentIndex();
 
         daruma.mint{value: mintPrice}();
 
@@ -177,7 +177,7 @@ contract DarumaTest is Test {
     }
 
     function testMint() external {
-        uint256 id = daruma.totalSupply();
+        uint256 id = daruma.currentIndex();
 
         vm.expectRevert("NOT_MINTED");
 
@@ -187,7 +187,7 @@ contract DarumaTest is Test {
 
         emit Transfer(address(daruma), page, id);
 
-        uint256 _id = daruma.totalSupply();
+        uint256 _id = daruma.currentIndex();
 
         daruma.mint{value: mintPrice}();
 
@@ -221,7 +221,7 @@ contract DarumaTest is Test {
     function testBatchMint() external {
         uint256 quantity = 10;
         uint256 msgValue = quantity * mintPrice;
-        uint256 startingId = daruma.totalSupply();
+        uint256 startingId = daruma.currentIndex();
 
         vm.expectEmit(true, true, true, true, address(daruma));
 
@@ -246,7 +246,7 @@ contract DarumaTest is Test {
         vm.assume(quantity != 0);
 
         uint256 msgValue = quantity * mintPrice;
-        uint256 startingId = daruma.totalSupply();
+        uint256 startingId = daruma.currentIndex();
 
         vm.expectEmit(true, true, true, true, address(daruma));
 
