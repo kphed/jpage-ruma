@@ -1,7 +1,8 @@
 const fs = require('fs');
 const images = require('images');
 
-const MAX_VARIATIONS = 10;
+const MAX_VARIATIONS_1 = 180;
+const MAX_VARIATIONS_2 = 20;
 const BASE_PATH = './fragments';
 const SHADOW_PATH = `${BASE_PATH}/Shadow.png`;
 const BACKGROUND_PATH = `${BASE_PATH}/backgrounds`;
@@ -9,6 +10,7 @@ const FACES_PATH = `${BASE_PATH}/faces`;
 const GLASSES_PATH = `${BASE_PATH}/glasses`;
 const SHELLS_PATH = `${BASE_PATH}/shells`;
 const HATS_PATH = `${BASE_PATH}/hats`;
+const COSTUMES_PATH = `${BASE_PATH}/costumes`;
 
 const generatedCombinations = {};
 
@@ -34,7 +36,7 @@ const generateRandomVariations = () => {
   const shellsLastIndex = shells.length - 1;
 
   // Continue looping until adequate variations have been generated
-  while (variations < MAX_VARIATIONS) {
+  while (variations < MAX_VARIATIONS_1) {
     // Generate variations based on randomly-selected, unique indexes
     const backgroundIndex = getRandomIndex(backgroundsLastIndex);
     const faceIndex = getRandomIndex(facesLastIndex);
@@ -54,7 +56,44 @@ const generateRandomVariations = () => {
       .draw(images(`${GLASSES_PATH}/${glasses[glassesIndex]}`), 0, 0)
       .draw(images(`${SHELLS_PATH}/${shells[shellIndex]}`), 0, 0)
       .draw(images(`${HATS_PATH}/${hats[hatIndex]}`), 0, 0)
-      .save(`./test/${variations}.png`, { quality: 100 });
+      .save(`./test_1/${variations}.png`, { quality: 100 });
+
+    generatedCombinations[comboIndex] = true;
+    variations += 1;
+  }
+};
+
+const generateRandomVariationsNoGlassesNoHat = () => {
+  let variations = 0;
+
+  // Retrieve filenames for each NFT part
+  const backgrounds = readFilter(BACKGROUND_PATH);
+  const faces = readFilter(FACES_PATH);
+  const costumes = readFilter(COSTUMES_PATH);
+
+  // Compute last indexes and store to prevent redundancy
+  const backgroundsLastIndex = backgrounds.length - 1;
+  const facesLastIndex = faces.length - 1;
+  const costumesLastIndex = costumes.length - 1;
+
+  // Continue looping until adequate variations have been generated
+  while (variations < MAX_VARIATIONS_2) {
+    // Generate variations based on randomly-selected, unique indexes
+    const backgroundIndex = getRandomIndex(backgroundsLastIndex);
+    const faceIndex = getRandomIndex(facesLastIndex);
+    const costumeIndex = getRandomIndex(costumesLastIndex);
+    const comboIndex = `${backgroundIndex}-${faceIndex}-${costumeIndex}`;
+
+    // Skip this iteration if the combination has already been generated
+    if (generatedCombinations[comboIndex]) continue;
+
+    // Otherwise, generate the image and add the combination to the generated combinations
+    images(`${BACKGROUND_PATH}/${backgrounds[backgroundIndex]}`)
+      .size(500)
+      .draw(images(`${SHADOW_PATH}`), 0, 0)
+      .draw(images(`${FACES_PATH}/${faces[faceIndex]}`), 0, 0)
+      .draw(images(`${COSTUMES_PATH}/${costumes[costumeIndex]}`), 0, 0)
+      .save(`./test_2/${variations}.png`, { quality: 100 });
 
     generatedCombinations[comboIndex] = true;
     variations += 1;
@@ -62,3 +101,4 @@ const generateRandomVariations = () => {
 };
 
 generateRandomVariations();
+generateRandomVariationsNoGlassesNoHat();
