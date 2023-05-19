@@ -11,6 +11,10 @@ const GLASSES_PATH = `${BASE_PATH}/glasses`;
 const SHELLS_PATH = `${BASE_PATH}/shells`;
 const HATS_PATH = `${BASE_PATH}/hats`;
 const COSTUMES_PATH = `${BASE_PATH}/costumes`;
+const VARIANTS_1_PATH = './variants_1';
+const VARIANTS_2_PATH = './variants_2';
+
+let imageId = 0;
 
 const generatedCombinations = {};
 
@@ -20,6 +24,11 @@ const getRandomIndex = (lastIndex) => Math.floor(Math.random() * (Math.floor(las
 
 const generateRandomVariations = () => {
   let variations = 0;
+
+  // Create the directory which these variants will be generated in if it does not exist
+  if (!fs.existsSync(VARIANTS_1_PATH)) {
+    fs.mkdirSync(VARIANTS_1_PATH);
+  }
 
   // Retrieve filenames for each NFT part
   const backgrounds = readFilter(BACKGROUND_PATH);
@@ -56,15 +65,21 @@ const generateRandomVariations = () => {
       .draw(images(`${GLASSES_PATH}/${glasses[glassesIndex]}`), 0, 0)
       .draw(images(`${SHELLS_PATH}/${shells[shellIndex]}`), 0, 0)
       .draw(images(`${HATS_PATH}/${hats[hatIndex]}`), 0, 0)
-      .save(`./test_1/${variations}.png`, { quality: 100 });
+      .save(`./variants_1/${imageId}.png`, { quality: 100 });
 
     generatedCombinations[comboIndex] = true;
     variations += 1;
+    imageId += 1;
   }
 };
 
 const generateRandomVariationsNoGlassesNoHat = () => {
   let variations = 0;
+
+  // Create the directory which these variants will be generated in if it does not exist
+  if (!fs.existsSync(VARIANTS_2_PATH)) {
+    fs.mkdirSync(VARIANTS_2_PATH);
+  }
 
   // Retrieve filenames for each NFT part
   const backgrounds = readFilter(BACKGROUND_PATH);
@@ -93,10 +108,11 @@ const generateRandomVariationsNoGlassesNoHat = () => {
       .draw(images(`${SHADOW_PATH}`), 0, 0)
       .draw(images(`${FACES_PATH}/${faces[faceIndex]}`), 0, 0)
       .draw(images(`${COSTUMES_PATH}/${costumes[costumeIndex]}`), 0, 0)
-      .save(`./test_2/${variations}.png`, { quality: 100 });
+      .save(`./variants_2/${imageId}.png`, { quality: 100 });
 
     generatedCombinations[comboIndex] = true;
     variations += 1;
+    imageId += 1;
   }
 };
 
