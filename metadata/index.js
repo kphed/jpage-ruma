@@ -1,8 +1,8 @@
 const fs = require('fs');
 const images = require('images');
 
-const MAX_VARIATIONS_1 = 180;
-const MAX_VARIATIONS_2 = 20;
+const MAX_VARIATIONS_1 = 8;
+const MAX_VARIATIONS_2 = 2;
 const BASE_PATH = './fragments';
 const SHADOW_PATH = `${BASE_PATH}/Shadow.png`;
 const BACKGROUND_PATH = `${BASE_PATH}/backgrounds`;
@@ -13,8 +13,8 @@ const HATS_PATH = `${BASE_PATH}/hats`;
 const COSTUMES_PATH = `${BASE_PATH}/costumes`;
 const VARIANTS_1_PATH = './variants_1';
 const VARIANTS_2_PATH = './variants_2';
-const PROPERTY_MAPPING = ['Background', 'Face', 'Glasses', 'Hat', 'Body'];
-const ATTRIBUTE_MAPPING = {
+const TRAIT_TYPES = ['Background', 'Face', 'Glasses', 'Hat', 'Body'];
+const TRAIT_TYPE_VALUES = {
   Background: [
     'Tranquil Blizzard',
     'Cherry Blossoms',
@@ -145,6 +145,16 @@ const readFilter = (path) => fs.readdirSync(path).filter((file) => file !== '.DS
 
 const getRandomIndex = (lastIndex) => Math.floor(Math.random() * (Math.floor(lastIndex) + 1));
 
+const generateAttributes = (comboIndex) =>
+  comboIndex.split('-').map((v, i) => {
+    const traitType = TRAIT_TYPES[i];
+
+    return {
+      trait_type: traitType,
+      value: TRAIT_TYPE_VALUES[traitType][v],
+    };
+  });
+
 const generateRandomVariations = () => {
   let variations = 0;
 
@@ -179,6 +189,8 @@ const generateRandomVariations = () => {
 
     // Skip this iteration if the combination has already been generated
     if (generatedCombinations[comboIndex]) continue;
+
+    console.log(generateAttributes(comboIndex), '\n');
 
     // Otherwise, generate the image and add the combination to the generated combinations
     images(`${BACKGROUND_PATH}/${backgrounds[backgroundIndex]}`)
