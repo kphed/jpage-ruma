@@ -1,8 +1,16 @@
-const fs = require('fs');
-const images = require('images');
+import * as dotenv from 'dotenv';
 
-const MAX_VARIATIONS_1 = 8;
-const MAX_VARIATIONS_2 = 2;
+dotenv.config();
+
+import fs from 'fs';
+import FormData from 'form-data';
+import images from 'images';
+import axios from 'axios';
+
+const { post } = axios;
+
+const MAX_VARIATIONS_1 = 18_000;
+const MAX_VARIATIONS_2 = 2_000;
 const BASE_PATH = './fragments';
 const SHADOW_PATH = `${BASE_PATH}/Shadow.png`;
 const BACKGROUND_PATH = `${BASE_PATH}/backgrounds`;
@@ -11,8 +19,7 @@ const GLASSES_PATH = `${BASE_PATH}/glasses`;
 const SHELLS_PATH = `${BASE_PATH}/shells`;
 const HATS_PATH = `${BASE_PATH}/hats`;
 const COSTUMES_PATH = `${BASE_PATH}/costumes`;
-const VARIANTS_1_PATH = './variants_1';
-const VARIANTS_2_PATH = './variants_2';
+const VARIANTS_PATH = './variants';
 const TRAIT_TYPES = ['Background', 'Face', 'Glasses', 'Hat', 'Body'];
 const TRAIT_TYPE_VALUES = {
   Background: [
@@ -28,7 +35,7 @@ const TRAIT_TYPE_VALUES = {
   Face: [
     'Bitcoin Maxi',
     'Blank',
-    'Classic',
+    'Ruma',
     'Deathly',
     'Doge',
     'Frog',
@@ -59,7 +66,7 @@ const TRAIT_TYPE_VALUES = {
     'Plumber - Purple',
     'Plumber - Red',
     'Plumber - Yellow',
-    'Classic',
+    'Ruma',
     'Samurai - Black',
     'Samurai - Green',
     'Samurai - Pink',
@@ -71,13 +78,13 @@ const TRAIT_TYPE_VALUES = {
     'Broken Toaster',
   ],
   Body: [
-    'Classic - Black',
-    'Classic - Green',
-    'Classic - Pink',
-    'Classic - Purple',
-    'Classic - Red',
-    'Classic - White',
-    'Classic - Yellow',
+    'Ruma - Black',
+    'Ruma - Green',
+    'Ruma - Pink',
+    'Ruma - Purple',
+    'Ruma - Red',
+    'Ruma - White',
+    'Ruma - Yellow',
     'Eskimo - Black',
     'Eskimo - Green',
     'Eskimo - Pink',
@@ -137,6 +144,40 @@ const TRAIT_TYPE_VALUES = {
   ],
 };
 
+const metadata = [];
+
+const wait = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const postToPinata = async (imageId) => {
+  const file = fs.createReadStream(`./variants/${imageId}.png`);
+  const metadata = JSON.stringify({
+    name: 'File name',
+  });
+  const options = JSON.stringify({
+    cidVersion: 0,
+  });
+  const formData = new FormData();
+
+  formData.append('file', file);
+  formData.append('pinataMetadata', metadata);
+  formData.append('pinataOptions', options);
+
+  const { data } = await post('https://api.pinata.cloud/pinning/pinFileToIPFS', formData, {
+    maxBodyLength: 'Infinity',
+    headers: {
+      'Content-Type': `multipart/form-data; boundary=${formData._boundary}`,
+      Authorization: `Bearer ${process.env.PINATA_JWT}`,
+    },
+  });
+
+  await wait(1000);
+
+  return data.IpfsHash;
+};
+
 let imageId = 0;
 
 const generatedCombinations = {};
@@ -155,12 +196,24 @@ const generateAttributes = (comboIndex) =>
     };
   });
 
-const generateRandomVariations = () => {
+const generateMetadata = (index, comboIndex, cid) => ({
+  name: `Ruma #${index}`,
+  description: `Dive into 'Rumas', a technicolor universe where each vibrant figure is a conduit of celestial blessings. Scored a red one? You've just hit the wealth jackpot (with an added 10% sass bonus). Caught a pink one? Romance is blooming, sparking a fresh zeal for love. Assemble the full seven-color spectrum, and anticipate blessings so fantastical, they outshine unicorns. Yet, 'Rumas' is more than a treasure trove of fortunes. It's your gateway to pioneering NFT innovation, hand-in-hand with J.Page - a royalty-free, no-fee marketplace that revamps the game with an astonishing 90% gas savings!`,
+  attributes: generateAttributes(comboIndex),
+  image: `https://ipfs.io/ipfs/${cid}`,
+  external_url: 'https://j.page',
+});
+
+const writeMetadata = () => {
+  fs.writeFileSync('./metadata.json', JSON.stringify(metadata));
+};
+
+const generateRandomVariations = async () => {
   let variations = 0;
 
   // Create the directory which these variants will be generated in if it does not exist
-  if (!fs.existsSync(VARIANTS_1_PATH)) {
-    fs.mkdirSync(VARIANTS_1_PATH);
+  if (!fs.existsSync(VARIANTS_PATH)) {
+    fs.mkdirSync(VARIANTS_PATH);
   }
 
   // Retrieve filenames for each NFT part
@@ -190,8 +243,6 @@ const generateRandomVariations = () => {
     // Skip this iteration if the combination has already been generated
     if (generatedCombinations[comboIndex]) continue;
 
-    console.log(generateAttributes(comboIndex), '\n');
-
     // Otherwise, generate the image and add the combination to the generated combinations
     images(`${BACKGROUND_PATH}/${backgrounds[backgroundIndex]}`)
       .size(500)
@@ -200,21 +251,25 @@ const generateRandomVariations = () => {
       .draw(images(`${GLASSES_PATH}/${glasses[glassesIndex]}`), 0, 0)
       .draw(images(`${SHELLS_PATH}/${shells[shellIndex]}`), 0, 0)
       .draw(images(`${HATS_PATH}/${hats[hatIndex]}`), 0, 0)
-      .save(`./variants_1/${imageId}.png`, { quality: 100 });
+      .save(`./variants/${imageId}.png`, { quality: 100 });
+
+    const cid = await postToPinata(imageId);
+
+    metadata.push(generateMetadata(imageId, comboIndex, cid));
 
     generatedCombinations[comboIndex] = true;
     variations += 1;
     imageId += 1;
+
+    if (imageId === MAX_VARIATIONS_1) {
+      console.log(imageId);
+      return generateRandomVariationsNoGlassesNoHat();
+    }
   }
 };
 
-const generateRandomVariationsNoGlassesNoHat = () => {
+const generateRandomVariationsNoGlassesNoHat = async () => {
   let variations = 0;
-
-  // Create the directory which these variants will be generated in if it does not exist
-  if (!fs.existsSync(VARIANTS_2_PATH)) {
-    fs.mkdirSync(VARIANTS_2_PATH);
-  }
 
   // Retrieve filenames for each NFT part
   const backgrounds = readFilter(BACKGROUND_PATH);
@@ -234,24 +289,29 @@ const generateRandomVariationsNoGlassesNoHat = () => {
     const costumeIndex = getRandomIndex(costumesLastIndex);
 
     // Preserve glasses and hat indexes in order to function properly with metadata
-    const comboIndex = `${backgroundIndex}-${faceIndex}-3-3-${costumeIndex}`;
+    const comboIndex = `${backgroundIndex}-${faceIndex}-3-8-${costumeIndex}`;
 
     // Skip this iteration if the combination has already been generated
     if (generatedCombinations[comboIndex]) continue;
 
     // Otherwise, generate the image and add the combination to the generated combinations
-    images(`${BACKGROUND_PATH}/${backgrounds[backgroundIndex]}`)
+    await images(`${BACKGROUND_PATH}/${backgrounds[backgroundIndex]}`)
       .size(500)
       .draw(images(`${SHADOW_PATH}`), 0, 0)
       .draw(images(`${FACES_PATH}/${faces[faceIndex]}`), 0, 0)
       .draw(images(`${COSTUMES_PATH}/${costumes[costumeIndex]}`), 0, 0)
-      .save(`./variants_2/${imageId}.png`, { quality: 100 });
+      .save(`./variants/${imageId}.png`, { quality: 100 });
+
+    const cid = await postToPinata(imageId);
+
+    metadata.push(generateMetadata(imageId, comboIndex, cid));
 
     generatedCombinations[comboIndex] = true;
     variations += 1;
     imageId += 1;
+
+    if (imageId === MAX_VARIATIONS_1 + MAX_VARIATIONS_2) return writeMetadata();
   }
 };
 
 generateRandomVariations();
-generateRandomVariationsNoGlassesNoHat();
