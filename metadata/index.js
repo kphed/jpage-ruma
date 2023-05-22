@@ -44,7 +44,7 @@ const TRAIT_TYPE_VALUES = {
     'Mad',
     'Old',
     'Panda',
-    'Single Puncher',
+    'One Punch Person',
     'Solemn Rocker',
     'Surpised',
     'Builder Toy',
@@ -154,7 +154,7 @@ const wait = (ms) =>
 const postToPinata = async (imageId) => {
   const file = fs.createReadStream(`./variants/${imageId}.png`);
   const metadata = JSON.stringify({
-    name: 'File name',
+    name: `Ruma #${imageId}`,
   });
   const options = JSON.stringify({
     cidVersion: 0,
@@ -166,14 +166,15 @@ const postToPinata = async (imageId) => {
   formData.append('pinataOptions', options);
 
   const { data } = await post('https://api.pinata.cloud/pinning/pinFileToIPFS', formData, {
-    maxBodyLength: 'Infinity',
+    maxBodyLength: Infinity,
     headers: {
       'Content-Type': `multipart/form-data; boundary=${formData._boundary}`,
       Authorization: `Bearer ${process.env.PINATA_JWT}`,
     },
   });
 
-  await wait(1000);
+  // Reduce likelihood of Pinata rate limiting
+  await wait(500);
 
   return data.IpfsHash;
 };
@@ -196,8 +197,8 @@ const generateAttributes = (comboIndex) =>
     };
   });
 
-const generateMetadata = (index, comboIndex, cid) => ({
-  name: `Ruma #${index}`,
+const generateMetadata = (imageId, comboIndex, cid) => ({
+  name: `Ruma #${imageId}`,
   description: `Dive into 'Rumas', a technicolor universe where each vibrant figure is a conduit of celestial blessings. Scored a red one? You've just hit the wealth jackpot (with an added 10% sass bonus). Caught a pink one? Romance is blooming, sparking a fresh zeal for love. Assemble the full seven-color spectrum, and anticipate blessings so fantastical, they outshine unicorns. Yet, 'Rumas' is more than a treasure trove of fortunes. It's your gateway to pioneering NFT innovation, hand-in-hand with J.Page - a royalty-free, no-fee marketplace that revamps the game with an astonishing 90% gas savings!`,
   attributes: generateAttributes(comboIndex),
   image: `https://ipfs.io/ipfs/${cid}`,
