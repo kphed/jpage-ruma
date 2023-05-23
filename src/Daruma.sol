@@ -21,7 +21,8 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
     // Mint price for each Daruma NFT
     uint240 public constant MINT_PRICE = 0.069 ether;
 
-    // Maximum supply of Daruma NFTs
+    // Maximum supply of Daruma NFTs - currentIndex is zero-based, so
+    // a token with ID/index 9,999 is the 10,000th and final Daruma NFT
     uint16 public constant MAX_SUPPLY = 10_000;
 
     // Browser-accessible alternative: https://meta.j.page/daruma/
@@ -98,6 +99,8 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
         // Revert if the max NFT supply has already been minted or will be exceeded
         if (currentIndex + quantity > uint256(MAX_SUPPLY))
             revert MaxSupplyMinted();
+
+        // Revert if the mint quantity is zero
         if (quantity == 0) revert Zero();
 
         // Revert if the value sent is less than the mint price for the quantity
