@@ -16,6 +16,7 @@ contract DarumaTest is Test {
 
     Daruma private immutable daruma;
     uint256 private immutable mintPrice;
+    uint256 private immutable maxSupply;
     address private immutable page;
 
     event Transfer(
@@ -36,6 +37,7 @@ contract DarumaTest is Test {
     constructor() {
         daruma = new Daruma(payable(address(this)), BOOK);
         mintPrice = daruma.MINT_PRICE();
+        maxSupply = daruma.MAX_SUPPLY();
         page = address(daruma.page());
 
         // Approves the Page contract to transfer Daruma NFTs on behalf of itself
@@ -176,6 +178,19 @@ contract DarumaTest is Test {
         daruma.mint{value: mintPrice - 1}();
     }
 
+    function testCannotMintMaxSupplyMinted() external {
+        vm.deal(address(this), mintPrice * maxSupply);
+
+        daruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+
+        assertEq(daruma.currentIndex(), maxSupply);
+
+        vm.deal(address(this), mintPrice);
+        vm.expectRevert(Daruma.MaxSupplyMinted.selector);
+
+        daruma.mint{value: mintPrice}();
+    }
+
     function testMint() external {
         uint256 id = daruma.currentIndex();
 
@@ -196,6 +211,7 @@ contract DarumaTest is Test {
         assertEq(address(this), IPage(page).ownerOf(id));
         assertEq(1, daruma.balanceOf(page));
         assertEq(1, IPage(page).balanceOf(address(this), id));
+        assertTrue(daruma.currentIndex() < maxSupply);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -218,6 +234,19 @@ contract DarumaTest is Test {
         daruma.batchMint{value: msgValue}(quantity);
     }
 
+    function testCannotBatchMintMaxSupplyMinted() external {
+        vm.deal(address(this), mintPrice * maxSupply);
+
+        daruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+
+        assertEq(daruma.currentIndex(), maxSupply);
+
+        vm.deal(address(this), mintPrice);
+        vm.expectRevert(Daruma.MaxSupplyMinted.selector);
+
+        daruma.batchMint{value: mintPrice}(1);
+    }
+
     function testBatchMint() external {
         uint256 quantity = 10;
         uint256 msgValue = quantity * mintPrice;
@@ -233,6 +262,7 @@ contract DarumaTest is Test {
             assertEq(page, daruma.ownerOf(i));
             assertEq(address(this), IPage(page).ownerOf(i));
             assertEq(1, IPage(page).balanceOf(address(this), i));
+            assertTrue(daruma.currentIndex() < maxSupply);
 
             unchecked {
                 ++i;
@@ -258,6 +288,7 @@ contract DarumaTest is Test {
             assertEq(page, daruma.ownerOf(i));
             assertEq(address(this), IPage(page).ownerOf(i));
             assertEq(1, IPage(page).balanceOf(address(this), i));
+            assertTrue(daruma.currentIndex() < maxSupply);
 
             unchecked {
                 ++i;

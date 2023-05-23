@@ -18,13 +18,14 @@ interface IPage {
 contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
     using SafeTransferLib for address payable;
 
-    // Fixed value for `quantity` when minting a single Daruma NFT
-    uint256 public constant SINGLE_QUANTITY = 1;
-
     // Mint price for each Daruma NFT
-    uint256 public constant MINT_PRICE = 0.069 ether;
+    uint240 public constant MINT_PRICE = 0.069 ether;
+
+    // Maximum supply of Daruma NFTs
+    uint16 public constant MAX_SUPPLY = 10_000;
 
     // Browser-accessible alternative: https://meta.j.page/daruma/
+    // TODO: Change to IPFS URI
     string public constant BASE_URI = "https://meta.j.page/daruma/";
 
     // Creator of the Daruma NFTs and recipient of mint proceeds
@@ -38,6 +39,7 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
     error Zero();
     error Unauthorized();
     error InsufficientFunds();
+    error MaxSupplyMinted();
 
     constructor(address payable _creator, IBook book) {
         if (_creator == address(0)) revert Zero();
@@ -78,8 +80,11 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
      * @notice Mint one Daruma NFT
      */
     function mint() external payable {
+        // Revert if the max NFT supply has already been minted
+        if (currentIndex == uint256(MAX_SUPPLY)) revert MaxSupplyMinted();
+
         // Revert if the value sent is less than the mint price
-        if (msg.value != MINT_PRICE) revert InsufficientFunds();
+        if (msg.value != uint256(MINT_PRICE)) revert InsufficientFunds();
 
         // Mint the Daruma NFT and deposit into Page on behalf of the minter
         page.deposit(_mint(address(this)), msg.sender);
@@ -90,10 +95,14 @@ contract Daruma is ERC721("J.Page | Daruma NFTs", "DARUMA") {
      * @param  quantity  uint256  Number of Daruma NFTs to mint
      */
     function batchMint(uint256 quantity) external payable {
+        // Revert if the max NFT supply has already been minted or will be exceeded
+        if (currentIndex + quantity > uint256(MAX_SUPPLY))
+            revert MaxSupplyMinted();
         if (quantity == 0) revert Zero();
 
         // Revert if the value sent is less than the mint price for the quantity
-        if (msg.value != MINT_PRICE * quantity) revert InsufficientFunds();
+        if (msg.value != uint256(MINT_PRICE) * quantity)
+            revert InsufficientFunds();
 
         uint256[] memory ids = new uint256[](quantity);
 
