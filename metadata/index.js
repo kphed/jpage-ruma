@@ -20,7 +20,7 @@ const SHELLS_PATH = `${BASE_PATH}/shells`;
 const HATS_PATH = `${BASE_PATH}/hats`;
 const COSTUMES_PATH = `${BASE_PATH}/costumes`;
 const VARIANTS_PATH = './variants';
-const TRAIT_TYPES = ['Background', 'Face', 'Glasses', 'Hat', 'Body'];
+const TRAIT_TYPES = ['Background', 'Face', 'Eyewear', 'Headgear', 'Shell'];
 const TRAIT_TYPE_VALUES = {
   Background: [
     'Tranquil Blizzard',
@@ -199,7 +199,7 @@ const generateAttributes = (comboIndex) =>
 
 const generateMetadata = (imageId, comboIndex, cid) => ({
   name: `Ruma #${imageId}`,
-  description: `Dive into 'Rumas', a technicolor universe where each vibrant figure is a conduit of celestial blessings. Scored a red one? You've just hit the wealth jackpot (with an added 10% sass bonus). Caught a pink one? Romance is blooming, sparking a fresh zeal for love. Assemble the full seven-color spectrum, and anticipate blessings so fantastical, they outshine unicorns. Yet, 'Rumas' is more than a treasure trove of fortunes. It's your gateway to pioneering NFT innovation, hand-in-hand with J.Page - a royalty-free, no-fee marketplace that revamps the game with an astonishing 90% gas savings!`,
+  description: `Dive into 'Rumas', a technicolor universe where each vibrant figure is a conduit of celestial blessings. Scored a red one? Fortune will smile upon you. Caught a pink one? Expect romance to bloom. Assemble all 7 colors, and anticipate blessings that outshine unicorns. 'Rumas' is more than a treasure trove of fortunes. It's your gateway to pioneering NFT innovation, hand-in-hand with J.Page - a royalty-free, no-fee marketplace that revamps the game with astonishing gas savings!`,
   attributes: generateAttributes(comboIndex),
   image: `https://ipfs.io/ipfs/${cid}`,
   external_url: 'https://j.page',
