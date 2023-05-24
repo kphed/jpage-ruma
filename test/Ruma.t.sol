@@ -2,7 +2,7 @@
 pragma solidity 0.8.20;
 
 import "forge-std/Test.sol";
-import {Daruma, IBook} from "src/Daruma.sol";
+import {Ruma, IBook} from "src/Ruma.sol";
 
 interface IPage {
     function ownerOf(uint256) external view returns (address);
@@ -10,11 +10,11 @@ interface IPage {
     function balanceOf(address, uint256) external view returns (uint256);
 }
 
-contract DarumaTest is Test {
+contract RumaTest is Test {
     IBook private constant BOOK =
-        IBook(0xAe2563b4315469bF6bdD41A6ea26157dE57Ed94e);
+        IBook(0x5E5713a0d915701F464DEbb66015adD62B2e6AE9);
 
-    Daruma private immutable daruma;
+    Ruma private immutable ruma;
     uint256 private immutable mintPrice;
     uint256 private immutable maxSupply;
     address private immutable page;
@@ -35,14 +35,14 @@ contract DarumaTest is Test {
     receive() external payable {}
 
     constructor() {
-        daruma = new Daruma(payable(address(this)), BOOK);
-        mintPrice = daruma.MINT_PRICE();
-        maxSupply = daruma.MAX_SUPPLY();
-        page = address(daruma.page());
+        ruma = new Ruma(payable(address(this)), BOOK);
+        mintPrice = ruma.MINT_PRICE();
+        maxSupply = ruma.MAX_SUPPLY();
+        page = address(ruma.page());
 
-        // Approves the Page contract to transfer Daruma NFTs on behalf of itself
-        // Necessary when depositing Daruma NFTs for their proxies
-        daruma.approvePage();
+        // Approves the Page contract to transfer Ruma NFTs on behalf of itself
+        // Necessary when depositing Ruma NFTs for their proxies
+        ruma.approvePage();
     }
 
     function _toString(
@@ -91,15 +91,15 @@ contract DarumaTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testTokenURI() external {
-        uint256 id = daruma.currentIndex();
+        uint256 id = ruma.currentIndex();
 
-        daruma.mint{value: mintPrice}();
+        ruma.mint{value: mintPrice}();
 
         string memory tokenURI = string(
-            abi.encodePacked(daruma.BASE_URI(), _toString(id))
+            abi.encodePacked(ruma.BASE_URI(), _toString(id))
         );
 
-        assertEq(tokenURI, daruma.tokenURI(id));
+        assertEq(tokenURI, ruma.tokenURI(id));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -111,22 +111,22 @@ contract DarumaTest is Test {
     ) external {
         vm.assume(unauthorizedCaller != address(this));
 
-        assertTrue(unauthorizedCaller != daruma.creator());
+        assertTrue(unauthorizedCaller != ruma.creator());
 
         vm.prank(unauthorizedCaller);
-        vm.expectRevert(Daruma.Unauthorized.selector);
+        vm.expectRevert(Ruma.Unauthorized.selector);
 
-        daruma.approvePage();
+        ruma.approvePage();
     }
 
     function testApprovePage() external {
-        assertEq(address(this), daruma.creator());
+        assertEq(address(this), ruma.creator());
 
-        vm.expectEmit(true, true, false, true, address(daruma));
+        vm.expectEmit(true, true, false, true, address(ruma));
 
-        emit ApprovalForAll(address(daruma), page, true);
+        emit ApprovalForAll(address(ruma), page, true);
 
-        daruma.approvePage();
+        ruma.approvePage();
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -138,12 +138,12 @@ contract DarumaTest is Test {
     ) external {
         vm.assume(unauthorizedCaller != address(this));
 
-        assertTrue(unauthorizedCaller != daruma.creator());
+        assertTrue(unauthorizedCaller != ruma.creator());
 
         vm.prank(unauthorizedCaller);
-        vm.expectRevert(Daruma.Unauthorized.selector);
+        vm.expectRevert(Ruma.Unauthorized.selector);
 
-        daruma.withdraw();
+        ruma.withdraw();
     }
 
     function testWithdraw(uint8 quantity) external {
@@ -151,20 +151,20 @@ contract DarumaTest is Test {
 
         uint256 msgValue = quantity * mintPrice;
 
-        daruma.batchMint{value: msgValue}(quantity);
+        ruma.batchMint{value: msgValue}(quantity);
 
         uint256 creatorBalanceBefore = address(this).balance;
 
-        assertEq(msgValue, address(daruma).balance);
-        assertEq(address(this), daruma.creator());
+        assertEq(msgValue, address(ruma).balance);
+        assertEq(address(this), ruma.creator());
 
-        vm.expectEmit(false, false, false, true, address(daruma));
+        vm.expectEmit(false, false, false, true, address(ruma));
 
         emit Withdraw();
 
-        daruma.withdraw();
+        ruma.withdraw();
 
-        assertEq(0, address(daruma).balance);
+        assertEq(0, address(ruma).balance);
         assertEq(creatorBalanceBefore + msgValue, address(this).balance);
     }
 
@@ -173,45 +173,45 @@ contract DarumaTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testCannotMintInsufficientFunds() external {
-        vm.expectRevert(Daruma.InsufficientFunds.selector);
+        vm.expectRevert(Ruma.InsufficientFunds.selector);
 
-        daruma.mint{value: mintPrice - 1}();
+        ruma.mint{value: mintPrice - 1}();
     }
 
     function testCannotMintMaxSupplyMinted() external {
         vm.deal(address(this), mintPrice * maxSupply);
 
-        daruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+        ruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
 
-        assertEq(daruma.currentIndex(), maxSupply);
+        assertEq(ruma.currentIndex(), maxSupply);
 
         vm.deal(address(this), mintPrice);
-        vm.expectRevert(Daruma.MaxSupplyMinted.selector);
+        vm.expectRevert(Ruma.MaxSupplyMinted.selector);
 
-        daruma.mint{value: mintPrice}();
+        ruma.mint{value: mintPrice}();
     }
 
     function testMint() external {
-        uint256 id = daruma.currentIndex();
+        uint256 id = ruma.currentIndex();
 
         vm.expectRevert("NOT_MINTED");
 
-        daruma.ownerOf(id);
+        ruma.ownerOf(id);
 
-        vm.expectEmit(true, true, true, true, address(daruma));
+        vm.expectEmit(true, true, true, true, address(ruma));
 
-        emit Transfer(address(daruma), page, id);
+        emit Transfer(address(ruma), page, id);
 
-        uint256 _id = daruma.currentIndex();
+        uint256 _id = ruma.currentIndex();
 
-        daruma.mint{value: mintPrice}();
+        ruma.mint{value: mintPrice}();
 
         assertEq(id, _id);
-        assertEq(page, daruma.ownerOf(id));
+        assertEq(page, ruma.ownerOf(id));
         assertEq(address(this), IPage(page).ownerOf(id));
-        assertEq(1, daruma.balanceOf(page));
+        assertEq(1, ruma.balanceOf(page));
         assertEq(1, IPage(page).balanceOf(address(this), id));
-        assertTrue(daruma.currentIndex() < maxSupply);
+        assertTrue(ruma.currentIndex() < maxSupply);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -219,9 +219,9 @@ contract DarumaTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testCannotBatchMintZero() external {
-        vm.expectRevert(Daruma.Zero.selector);
+        vm.expectRevert(Ruma.Zero.selector);
 
-        daruma.batchMint(0);
+        ruma.batchMint(0);
     }
 
     function testCannotBatchMintInsufficientFunds(uint8 quantity) external {
@@ -229,72 +229,72 @@ contract DarumaTest is Test {
 
         uint256 msgValue = quantity * mintPrice - 1;
 
-        vm.expectRevert(Daruma.InsufficientFunds.selector);
+        vm.expectRevert(Ruma.InsufficientFunds.selector);
 
-        daruma.batchMint{value: msgValue}(quantity);
+        ruma.batchMint{value: msgValue}(quantity);
     }
 
     function testCannotBatchMintMaxSupplyMinted() external {
         vm.deal(address(this), mintPrice * maxSupply);
 
-        daruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+        ruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
 
-        assertEq(daruma.currentIndex(), maxSupply);
+        assertEq(ruma.currentIndex(), maxSupply);
 
         vm.deal(address(this), mintPrice);
-        vm.expectRevert(Daruma.MaxSupplyMinted.selector);
+        vm.expectRevert(Ruma.MaxSupplyMinted.selector);
 
-        daruma.batchMint{value: mintPrice}(1);
+        ruma.batchMint{value: mintPrice}(1);
     }
 
     function testBatchMint() external {
         uint256 quantity = 10;
         uint256 msgValue = quantity * mintPrice;
-        uint256 startingId = daruma.currentIndex();
+        uint256 startingId = ruma.currentIndex();
 
-        vm.expectEmit(true, true, true, true, address(daruma));
+        vm.expectEmit(true, true, true, true, address(ruma));
 
-        emit Transfer(address(daruma), page, startingId);
+        emit Transfer(address(ruma), page, startingId);
 
-        daruma.batchMint{value: msgValue}(quantity);
+        ruma.batchMint{value: msgValue}(quantity);
 
         for (uint256 i = startingId; i < startingId + quantity; ) {
-            assertEq(page, daruma.ownerOf(i));
+            assertEq(page, ruma.ownerOf(i));
             assertEq(address(this), IPage(page).ownerOf(i));
             assertEq(1, IPage(page).balanceOf(address(this), i));
-            assertTrue(daruma.currentIndex() < maxSupply);
+            assertTrue(ruma.currentIndex() < maxSupply);
 
             unchecked {
                 ++i;
             }
         }
 
-        assertEq(quantity, daruma.balanceOf(page));
+        assertEq(quantity, ruma.balanceOf(page));
     }
 
     function testBatchMintFuzz(uint8 quantity) external {
         vm.assume(quantity != 0);
 
         uint256 msgValue = quantity * mintPrice;
-        uint256 startingId = daruma.currentIndex();
+        uint256 startingId = ruma.currentIndex();
 
-        vm.expectEmit(true, true, true, true, address(daruma));
+        vm.expectEmit(true, true, true, true, address(ruma));
 
-        emit Transfer(address(daruma), page, startingId);
+        emit Transfer(address(ruma), page, startingId);
 
-        daruma.batchMint{value: msgValue}(quantity);
+        ruma.batchMint{value: msgValue}(quantity);
 
         for (uint256 i = startingId; i < startingId + quantity; ) {
-            assertEq(page, daruma.ownerOf(i));
+            assertEq(page, ruma.ownerOf(i));
             assertEq(address(this), IPage(page).ownerOf(i));
             assertEq(1, IPage(page).balanceOf(address(this), i));
-            assertTrue(daruma.currentIndex() < maxSupply);
+            assertTrue(ruma.currentIndex() < maxSupply);
 
             unchecked {
                 ++i;
             }
         }
 
-        assertEq(quantity, daruma.balanceOf(page));
+        assertEq(quantity, ruma.balanceOf(page));
     }
 }
