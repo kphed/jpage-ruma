@@ -12,6 +12,7 @@ out/
 
 scripts/loadEnv.sh
 optimized-out/
+broadcast/
 
 # Apple
 **/.DS_Store
