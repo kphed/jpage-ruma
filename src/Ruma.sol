@@ -2,7 +2,7 @@
 pragma solidity 0.8.20;
 
 import {LibString} from "solmate/utils/LibString.sol";
-import {SafeTransferLib} from "solmate/utils/SafeTransferLib.sol";
+import {SafeTransferLib} from "solady/utils/SafeTransferLib.sol";
 import {ERC721} from "src/base/ERC721.sol";
 
 interface IBook {
@@ -48,12 +48,7 @@ contract Ruma is ERC721("J.Page | Ruma NFTs", "RUMA") {
 
         creator = _creator;
         page = IPage(book.createPage(this));
-    }
-
-    modifier onlyCreator() {
-        if (msg.sender != creator) revert Unauthorized();
-
-        _;
+        isApprovedForAll[address(this)][address(page)] = true;
     }
 
     function tokenURI(uint256 id) public pure override returns (string memory) {
@@ -61,17 +56,9 @@ contract Ruma is ERC721("J.Page | Ruma NFTs", "RUMA") {
     }
 
     /**
-     * @notice Approve the Page contract to transfer Ruma NFTs on our behalf
-     * @dev    Necessary when depositing Ruma NFTs for their proxy tokens
+     * @notice Withdraw mint proceeds to the designated recipient (i.e. creator)
      */
-    function approvePage() external onlyCreator {
-        this.setApprovalForAll(address(page), true);
-    }
-
-    /**
-     * @notice Withdraw mint proceeds to designated recipient
-     */
-    function withdraw() external onlyCreator {
+    function withdraw() external {
         creator.safeTransferETH(address(this).balance);
 
         emit Withdraw();

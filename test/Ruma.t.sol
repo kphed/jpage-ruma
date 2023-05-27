@@ -42,7 +42,7 @@ contract RumaTest is Test {
 
         // Approves the Page contract to transfer Ruma NFTs on behalf of itself
         // Necessary when depositing Ruma NFTs for their proxies
-        ruma.approvePage();
+        // ruma.approvePage();
     }
 
     function _toString(
@@ -103,48 +103,8 @@ contract RumaTest is Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                             approvePage
-    //////////////////////////////////////////////////////////////*/
-
-    function testCannotApprovePageUnauthorized(
-        address unauthorizedCaller
-    ) external {
-        vm.assume(unauthorizedCaller != address(this));
-
-        assertTrue(unauthorizedCaller != ruma.creator());
-
-        vm.prank(unauthorizedCaller);
-        vm.expectRevert(Ruma.Unauthorized.selector);
-
-        ruma.approvePage();
-    }
-
-    function testApprovePage() external {
-        assertEq(address(this), ruma.creator());
-
-        vm.expectEmit(true, true, false, true, address(ruma));
-
-        emit ApprovalForAll(address(ruma), page, true);
-
-        ruma.approvePage();
-    }
-
-    /*//////////////////////////////////////////////////////////////
                              withdraw
     //////////////////////////////////////////////////////////////*/
-
-    function testCannotWithdrawUnauthorized(
-        address unauthorizedCaller
-    ) external {
-        vm.assume(unauthorizedCaller != address(this));
-
-        assertTrue(unauthorizedCaller != ruma.creator());
-
-        vm.prank(unauthorizedCaller);
-        vm.expectRevert(Ruma.Unauthorized.selector);
-
-        ruma.withdraw();
-    }
 
     function testWithdraw(uint8 quantity) external {
         vm.assume(quantity != 0);
@@ -180,8 +140,7 @@ contract RumaTest is Test {
 
     function testCannotMintMaxSupplyMinted() external {
         vm.deal(address(this), mintPrice * maxSupply);
-
-        ruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+        vm.store(address(ruma), bytes32(uint256(2)), bytes32(maxSupply));
 
         assertEq(ruma.currentIndex(), maxSupply);
 
@@ -236,8 +195,7 @@ contract RumaTest is Test {
 
     function testCannotBatchMintMaxSupplyMinted() external {
         vm.deal(address(this), mintPrice * maxSupply);
-
-        ruma.batchMint{value: mintPrice * maxSupply}(maxSupply);
+        vm.store(address(ruma), bytes32(uint256(2)), bytes32(maxSupply));
 
         assertEq(ruma.currentIndex(), maxSupply);
 
